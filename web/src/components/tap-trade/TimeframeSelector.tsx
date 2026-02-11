@@ -1,6 +1,6 @@
 "use client"
 
-import { TIMEFRAME_OPTIONS, type TimeframeValue } from '@/lib/deepbook/margin-config';
+import { TIMEFRAME_OPTIONS, type TimeframeValue } from '@/lib/cetus/trade-config';
 
 interface TimeframeSelectorProps {
   timeframe: TimeframeValue;

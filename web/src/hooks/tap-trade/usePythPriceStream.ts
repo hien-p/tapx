@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from "react"
 import type { Pool } from "@/lib/swipebook/types"
 import type { PriceTick } from "@/lib/tap-trade/binance"
-import { SUI_NETWORK } from "@/lib/deepbook/config"
+import { SUI_NETWORK } from "@/lib/cetus/config"
 
 const POLL_INTERVAL_MS = 2000 // Pyth updates ~every 1-2s
 const MAX_HISTORY = 300
@@ -15,18 +15,26 @@ const HERMES_MAINNET = 'https://hermes.pyth.network'
 const HERMES_URL = SUI_NETWORK === 'testnet' ? HERMES_TESTNET : HERMES_MAINNET
 
 // Pyth price feed IDs (hex, without 0x prefix for Hermes API)
-// Testnet feeds use hermes-beta; some coins (WAL) only exist on mainnet Hermes
-const PYTH_FEEDS: Record<string, { feedId: string; hermes?: string }> = {
-  // Testnet coins (available on hermes-beta)
+// IMPORTANT: Feed IDs differ between hermes-beta (testnet) and hermes (mainnet).
+const TESTNET_PYTH_FEEDS: Record<string, { feedId: string }> = {
   SUI: { feedId: '50c67b3fd225db8912a424dd4baed60ffdde625ed2feaaf283724f9608fea266' },
   DEEP: { feedId: '99137a18354efa7fb6840889d059fdb04c46a6ce21be97ab60d9ad93e91ac758' },
   DBUSDC: { feedId: '41f3625971ca2ed2263e78573fe5ce23e13d2558ed3f2e47ab0f84fb9e7ae722' },
   DBTC: { feedId: 'f9c0172ba10dfa4d19088d94f5bf61d3b54d5bd7483a322a982e1373ee8ea31b' },
-  // Mainnet coins
   USDC: { feedId: 'eaa020c61cc479712813461ce153894a96a6c00b21ed0cfc2798d1f9a9e9c94a' },
-  // WAL: no feed on hermes-beta, use mainnet hermes (Pyth prices are same)
-  WAL: { feedId: 'eba0732395fae9dec4bae12e52760b35fc1c5671e2da8b449c9af4efe5d54341', hermes: HERMES_MAINNET },
 }
+
+const MAINNET_PYTH_FEEDS: Record<string, { feedId: string }> = {
+  SUI: { feedId: '23d7315113f5b1d3ba7a83604c44b94d79f4fd69af77f804fc7f920a6dc65744' },
+  DEEP: { feedId: '29bdd5248234e33bd93d3b81100b5fa32eaa5997843847e2c2cb16d7c6d9f7ff' },
+  USDC: { feedId: 'eaa020c61cc479712813461ce153894a96a6c00b21ed0cfc2798d1f9a9e9c94a' },
+  WAL: { feedId: 'eba0732395fae9dec4bae12e52760b35fc1c5671e2da8b449c9af4efe5d54341' },
+  BETH: { feedId: 'ff61491a931112ddf1bd8147cd1b641375f79f5825126d665480874634fd0ace' }, // ETH/USD
+  NS: { feedId: 'bb5ff26e47a3a6cc7ec2fce1db996c2a145300edc5acaabe43bf9ff7c5dd5d32' },
+  WUSDT: { feedId: '2b89b9dc8fdf9f34709a5b106b472f0f39bb6ca9ce04b0fd7f2e971688e2e53b' }, // USDT/USD
+}
+
+const PYTH_FEEDS = SUI_NETWORK === 'testnet' ? TESTNET_PYTH_FEEDS : MAINNET_PYTH_FEEDS
 
 interface HermesParsedPrice {
   id: string

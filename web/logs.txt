@@ -1,0 +1,516 @@
+
+> deepbookamm-frontend@0.1.0 dev
+> NODE_OPTIONS='--import ./scripts/polyfill-localstorage.mjs' next dev
+
+(node:25651) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:25652) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+   ▲ Next.js 15.3.2
+   - Local:        http://localhost:3000
+   - Network:      http://192.168.1.29:3000
+   - Environments: .env.local
+
+ ✓ Starting...
+ ✓ Compiled /instrumentation in 41ms (20 modules)
+ ✓ Ready in 1348ms
+ ○ Compiling /swipebook ...
+ ⚠ ./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+ GET /swipebook 200 in 1205ms
+ GET /swipebook 200 in 23ms
+ GET /swipebook 200 in 29ms
+ ⚠ ./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+ ⚠ ./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+ GET /icon.png?a052762b94ad4a9b 200 in 230ms
+ GET /swipebook 200 in 56ms
+ GET /swipebook 200 in 20ms
+ GET /icon.png?a052762b94ad4a9b 200 in 12ms
+ ⚠ ./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/hooks/tap-trade/useQuickTradeExecution.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/hooks/tap-trade/useQuickTradeExecution.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+ ⚠ ./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/hooks/tap-trade/useQuickTradeExecution.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/hooks/tap-trade/useQuickTradeExecution.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+ ⚠ ./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/hooks/tap-trade/useQuickTradeExecution.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/hooks/tap-trade/useQuickTradeExecution.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+ ⚠ ./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/hooks/tap-trade/useQuickTradeExecution.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+ ⚠ ./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/hooks/tap-trade/useQuickTradeExecution.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/hooks/tap-trade/useQuickTradeExecution.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+ ⚠ ./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/hooks/tap-trade/useQuickTradeExecution.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/hooks/tap-trade/useQuickTradeExecution.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+ ⚠ ./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+ ⚠ ./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+ ⚠ ./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+ ⚠ ./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/hooks/tap-trade/useQuickTradeExecution.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/hooks/tap-trade/useQuickTradeExecution.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+ ⚠ ./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+ ⚠ ./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+ ⚠ ./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+ ⚠ ./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+ ⚠ ./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/hooks/tap-trade/useQuickTradeExecution.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+ GET /swipebook 200 in 79ms
+ ⚠ ./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/hooks/tap-trade/useQuickTradeExecution.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+ ⚠ ./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+ GET /icon.png?a052762b94ad4a9b 200 in 291ms
+ GET /icon.png?a052762b94ad4a9b 200 in 10ms
+ ⚠ ./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+ ⚠ ./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+ GET /swipebook/grid 200 in 276ms
+ ⚠ ./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+ GET /swipebook/grid 200 in 114ms
+ ⚠ ./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+
+Import trace for requested module:
+./node_modules/@cetusprotocol/aggregator-sdk/dist/index.js
+./src/lib/cetus/aggregator.ts
+./src/components/tap-trade/QuickTradeControls.tsx
+./src/components/quick-trade-page.tsx
+./src/app/swipebook/page.tsx
+ GET /_next/static/css/app/layout.css?v=1770813680888 404 in 194ms
+ GET /_next/static/chunks/main-app.js?v=1770813680888 404 in 107ms
+ GET /_next/static/chunks/app/layout.js 404 in 107ms
+ GET /_next/static/chunks/app-pages-internals.js 404 in 110ms
+ GET /icon.png?a052762b94ad4a9b 200 in 20ms
+ GET /icon.png?a052762b94ad4a9b 200 in 8ms
+ GET /.well-known/appspecific/com.chrome.devtools.json 404 in 10ms
+ GET /_next/static/css/app/layout.css?v=1770813680888 404 in 34ms
+ GET /swipebook/grid 200 in 57ms
+ GET /.well-known/appspecific/com.chrome.devtools.json 404 in 19ms
+ GET /_next/static/css/app/layout.css?v=1770813693342 404 in 28ms
+ GET /icon.png?a052762b94ad4a9b 200 in 61ms
+ GET /_next/static/chunks/app/layout.js 404 in 61ms
+ GET /_next/static/chunks/app-pages-internals.js 404 in 65ms
+ GET /_next/static/chunks/main-app.js?v=1770813693342 404 in 67ms
+ GET /icon.png?a052762b94ad4a9b 200 in 8ms

@@ -10,6 +10,7 @@ import { BottomNav } from "@/components/swipebook/BottomNav"
 import type { Pool } from "@/lib/swipebook/types"
 import type { SwipeBookView } from "@/lib/swipebook/types"
 import { TRADING_CONSTANTS } from "@/lib/tap-trade/constants"
+import { SUI_NETWORK } from "@/lib/cetus/config"
 
 interface TradingLayoutProps {
   // Pool data
@@ -49,10 +50,12 @@ export function TradingLayout({
 }: TradingLayoutProps) {
   return (
     <div className="fixed inset-0 overflow-hidden gradient-bg dotted-bg">
-      {/* Testnet indicator */}
-      <div className="absolute top-0 left-0 right-0 z-30 bg-amber-500/90 text-black text-center text-[10px] font-bold py-0.5">
-        TESTNET
-      </div>
+      {/* Network indicator */}
+      {SUI_NETWORK === 'testnet' && (
+        <div className="absolute top-0 left-0 right-0 z-30 bg-amber-500/90 text-black text-center text-[10px] font-bold py-0.5">
+          TESTNET
+        </div>
+      )}
 
       {/* Top bar */}
       <div className="absolute left-0 right-0 z-20 px-3 pb-1 top-[20px] pt-2">

@@ -1,5 +1,8 @@
 "use client"
 
+// Quick Trade Page — Three modes: Spot Swap, Leveraged (with on-chain TP), Auto-Buy (DCA)
+// All powered by Cetus SDKs (Aggregator + Limit Orders + DCA).
+
 import { useState, useCallback } from "react"
 import { useRouter } from "next/navigation"
 import { useCurrentAccount } from "@mysten/dapp-kit-react"
@@ -10,14 +13,17 @@ import { PositionsDashboard } from "@/components/swipebook/PositionsDashboard"
 import { UnifiedChart } from "@/components/tap-trade/unified-chart"
 import { Toast } from "@/components/tap-trade/toast"
 import { QuickTradeControls } from "@/components/tap-trade/QuickTradeControls"
+import { QuickTradeTabBar, DCAQuickForm } from "@/components/tap-trade/QuickTradeTabs"
+import type { QuickTradeTab } from "@/components/tap-trade/QuickTradeTabs"
 import { RoundHistory } from "@/components/tap-trade/RoundHistory"
 import { ResultReveal } from "@/components/tap-trade/ResultReveal"
 import { PredictionOverlay } from "@/components/tap-trade/PredictionOverlay"
+import { SpotSwapForm } from "@/components/tap-trade/SpotSwapForm"
 import { usePythPriceStream } from "@/hooks/tap-trade/usePythPriceStream"
 import { useTokenBalances } from "@/hooks/tap-trade/useTokenBalances"
 import { useQuickTrade } from "@/hooks/tap-trade/useQuickTrade"
 import { useToast } from "@/hooks/tap-trade/useToast"
-import { getSwipeBookPools } from "@/lib/deepbook/pools"
+import { getSwipeBookPools } from "@/lib/cetus/pools"
 import { TRADING_CONSTANTS } from "@/lib/tap-trade/constants"
 import { calculatePriceStep } from "@/lib/tap-trade/formatters"
 import type { Pool } from "@/lib/swipebook/types"
@@ -27,31 +33,29 @@ function QuickTradeContent() {
   const router = useRouter()
   const currentAccount = useCurrentAccount()
   const { state, setView } = useSwipeBook()
-  const { toast, showToast, showError, showSuccess, hideToast } = useToast()
+  const { toast, showToast, hideToast } = useToast()
 
   // Pool selection
   const allPools = getSwipeBookPools()
   const [selectedPool, setSelectedPool] = useState<Pool>(allPools[0])
 
+  // Active tab
+  const [activeTab, setActiveTab] = useState<QuickTradeTab>('leveraged')
+
   // Price stream
   const { priceHistory, currentPrice, isConnected } = usePythPriceStream(selectedPool)
 
-  // Token balances
-  const { quoteBalance, baseBalance } = useTokenBalances(selectedPool)
+  // Token balances (available for future use in deposit/withdraw flows)
+  useTokenBalances(selectedPool)
 
-  // Quick trade business logic
+  // Quick trade business logic (session-based, no margin accounts needed)
   const {
-    currentPoolManagerId,
-    isCreatingManager,
-    poolSupportsMargin,
-    marginManagers,
-    marginPosition,
     quickTradeState,
     activePrediction,
     selectedLeverage,
     roundHistory,
-    handleCreateManager,
     handleResultComplete,
+    handleOpenPosition,
   } = useQuickTrade({
     selectedPool,
     currentPrice,
@@ -84,6 +88,30 @@ function QuickTradeContent() {
     [router, setView]
   )
 
+  // Handle grid cell click (leveraged mode only)
+  const handleCellClick = useCallback((
+    row: number,
+    col: number,
+    priceMin: number,
+    priceMax: number,
+    expiresAt: number,
+    betStartTime: number,
+    multiplier: number,
+    absolutePrice: number
+  ) => {
+    if (!currentPrice || activeTab !== 'leveraged') return;
+
+    const direction = absolutePrice >= currentPrice ? 'long' : 'short';
+    const tpPrice = absolutePrice;
+    const dist = Math.abs(tpPrice - currentPrice);
+    const slDist = dist / 2;
+    const slPrice = direction === 'long'
+      ? currentPrice - slDist
+      : currentPrice + slDist;
+
+    handleOpenPosition(direction, stake, tpPrice, slPrice);
+  }, [currentPrice, handleOpenPosition, stake, activeTab]);
+
   // Render portfolio/positions view
   if (state.currentView === "portfolio" || state.currentView === "history") {
     return (
@@ -98,6 +126,44 @@ function QuickTradeContent() {
     )
   }
 
+  // Render bottom controls based on active tab
+  const renderBottomControls = () => {
+    if (!currentAccount) {
+      return (
+        <div className="p-4 text-center text-white/50 text-sm">
+          Connect wallet to trade
+        </div>
+      );
+    }
+
+    switch (activeTab) {
+      case 'spot':
+        return (
+          <SpotSwapForm
+            pool={selectedPool}
+            currentPrice={currentPrice}
+          />
+        );
+      case 'leveraged':
+        return (
+          <QuickTradeControls
+            currentPrice={currentPrice}
+            poolKey={selectedPool.poolKey}
+            stake={stake}
+            stakes={TRADING_CONSTANTS.STAKES}
+            onStakeChange={setStake}
+          />
+        );
+      case 'dca':
+        return (
+          <DCAQuickForm
+            pool={selectedPool}
+            currentPrice={currentPrice}
+          />
+        );
+    }
+  };
+
   // Main quick trade view
   return (
     <>
@@ -110,38 +176,15 @@ function QuickTradeContent() {
         currentView={state.currentView}
         onViewChange={handleViewChange}
         isAuthenticated={!!currentAccount}
-        secondRow={<RoundHistory rounds={roundHistory} />}
+        secondRow={
+          activeTab === 'leveraged'
+            ? <RoundHistory rounds={roundHistory} />
+            : undefined
+        }
         bottomControls={
           <div className="bg-black/40 backdrop-blur-sm border-t border-white/5">
-            {!currentAccount ? (
-              <div className="p-4 text-center text-white/50 text-sm">
-                Connect wallet to trade
-              </div>
-            ) : !currentPoolManagerId ? (
-              <div className="p-4 text-center">
-                <button
-                  onClick={handleCreateManager}
-                  disabled={isCreatingManager}
-                  className="px-6 py-2.5 bg-gradient-to-r from-cyan-500 to-blue-500 text-white rounded-xl font-medium text-sm disabled:opacity-50"
-                >
-                  {isCreatingManager ? 'Creating...' : 'Create Margin Account'}
-                </button>
-                <p className="text-white/40 text-xs mt-2">
-                  Required for leveraged trading
-                </p>
-              </div>
-            ) : (
-              <QuickTradeControls
-                currentPrice={currentPrice}
-                poolKey={selectedPool.poolKey}
-                stake={stake}
-                stakes={TRADING_CONSTANTS.STAKES}
-                onStakeChange={setStake}
-                marginManagers={marginManagers}
-                riskRatio={marginPosition?.riskRatio}
-                marginPosition={marginPosition}
-              />
-            )}
+            <QuickTradeTabBar activeTab={activeTab} onTabChange={setActiveTab} />
+            {renderBottomControls()}
           </div>
         }
         chartArea={
@@ -155,15 +198,15 @@ function QuickTradeContent() {
               timeStepMs={TRADING_CONSTANTS.TIME.STEP_MS}
               historyWindowMs={TRADING_CONSTANTS.TIME.HISTORY_WINDOW_MS}
               bets={[]}
-              canBuy={false}
-              canSell={false}
-              onCellClick={() => {}}
-              activePrediction={activePrediction}
-              quickTradeState={quickTradeState}
+              canBuy={activeTab === 'leveraged'}
+              canSell={activeTab === 'leveraged'}
+              onCellClick={handleCellClick}
+              activePrediction={activeTab === 'leveraged' ? activePrediction : undefined}
+              quickTradeState={activeTab === 'leveraged' ? quickTradeState : undefined}
               predictionMode="quick"
-              selectedLeverage={selectedLeverage}
+              selectedLeverage={activeTab === 'leveraged' ? selectedLeverage : undefined}
             />
-            {activePrediction && ['watching', 'triggered', 'closing', 'settling'].includes(quickTradeState) && (
+            {activeTab === 'leveraged' && activePrediction && ['watching', 'triggered', 'closing', 'settling'].includes(quickTradeState) && (
               <PredictionOverlay
                 entryPrice={activePrediction.entryPrice}
                 currentPrice={currentPrice}
@@ -175,7 +218,7 @@ function QuickTradeContent() {
                 startedAt={activePrediction.startedAt}
               />
             )}
-            {quickTradeState === 'result' && activePrediction && (
+            {activeTab === 'leveraged' && quickTradeState === 'result' && activePrediction && (
               <PredictionOverlay
                 entryPrice={activePrediction.entryPrice}
                 currentPrice={currentPrice}
@@ -188,7 +231,7 @@ function QuickTradeContent() {
           </>
         }
         overlay={
-          quickTradeState === 'result' && activePrediction ? (
+          activeTab === 'leveraged' && quickTradeState === 'result' && activePrediction ? (
             <ResultReveal
               round={activePrediction}
               xpEarned={0}

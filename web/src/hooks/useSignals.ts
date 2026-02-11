@@ -18,7 +18,7 @@ interface UseSignalsOptions {
  * This hook generates AI-powered trading signals by analyzing technical indicators
  * including RSI, MACD, MA crossovers, and volume anomalies.
  *
- * @param poolAddress - The address of the DeepBook pool
+ * @param poolAddress - The address of the Cetus pool
  * @param options - Configuration options
  * @returns Query result containing TradingSignal data
  *

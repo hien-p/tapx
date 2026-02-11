@@ -2,7 +2,7 @@
 
 import type React from "react"
 import { useEffect, useRef, useState, useCallback } from "react"
-import { calculateMultiplier, formatMultiplier, calculateLeveragedMultiplier, calculateGridMultiplier, formatMultiplierX } from "@/lib/tap-trade/multipliers"
+import { calculateMultiplier, formatMultiplier, calculateGridMultiplier, formatMultiplierX } from "@/lib/tap-trade/multipliers"
 import type { PriceTick } from "@/lib/tap-trade/binance"
 import type { Bet } from "@/lib/tap-trade/betting"
 import type { PredictionMode, PredictionRound, QuickTradeState } from "@/context/SwipeBookContext"

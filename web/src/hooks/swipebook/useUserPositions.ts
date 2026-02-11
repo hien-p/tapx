@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useCurrentAccount, useCurrentClient } from '@mysten/dapp-kit-react';
 import type { SuiJsonRpcClient } from '@mysten/sui/jsonRpc';
 import type { Position, Token } from '@/lib/swipebook/types';
-import { COIN_TYPES, COIN_DECIMALS, type CoinKey } from '@/lib/deepbook/pools';
+import { COIN_TYPES, COIN_DECIMALS, type CoinKey } from '@/lib/cetus/pools';
 
 // Token metadata for display
 const TOKEN_METADATA: Record<CoinKey, Omit<Token, 'type' | 'decimals'>> = {

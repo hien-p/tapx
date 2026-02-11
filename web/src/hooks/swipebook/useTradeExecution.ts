@@ -1,27 +1,24 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCurrentAccount, useCurrentClient, useDAppKit } from '@mysten/dapp-kit-react';
-import type { Transaction } from '@mysten/sui/transactions';
 import type { SuiJsonRpcClient } from '@mysten/sui/jsonRpc';
 import type { Pool, TradeSide, TradeResult } from '@/lib/swipebook/types';
 import {
-  buildMarketBuyTransaction,
-  buildMarketSellTransaction,
-  calculateMinOutput,
   estimateSwapOutput,
-} from '@/lib/deepbook/transactions';
-import { getUserFriendlyError } from '@/lib/deepbook/tx-utils';
-import { useDeepBookClient } from './useDeepBookClient';
+  buildSwapTransaction,
+  calculateMinOutput,
+} from '@/lib/cetus/transactions';
+import { getUserFriendlyError } from '@/lib/cetus/tx-utils';
 
 interface ExecuteTradeParams {
   pool: Pool;
   side: TradeSide;
-  amount: number;           // Human-readable amount
-  estimatedOutput: number;  // Human-readable estimated output (fallback)
-  slippagePercent: number;  // e.g., 0.5 for 0.5%
+  amount: number; // Human-readable amount
+  estimatedOutput: number; // Human-readable estimated output (fallback)
+  slippagePercent: number; // e.g., 0.5 for 0.5%
 }
 
 /**
- * Hook for executing trades on DeepBook using the SDK client.
+ * Hook for executing trades on Cetus CLMM pools.
  *
  * Uses sign-only via wallet + direct RPC execution to bypass
  * the wallet's backend proxy which can return 502 on testnet.
@@ -31,7 +28,6 @@ export function useTradeExecution() {
   const dAppKit = useDAppKit();
   const suiClient = useCurrentClient() as SuiJsonRpcClient;
   const queryClient = useQueryClient();
-  const dbClient = useDeepBookClient();
 
   const { mutate, mutateAsync, isPending, error, reset } = useMutation({
     mutationFn: async (params: ExecuteTradeParams): Promise<TradeResult> => {
@@ -40,38 +36,28 @@ export function useTradeExecution() {
       if (!currentAccount) {
         throw new Error('Wallet not connected');
       }
-      if (!dbClient) {
-        throw new Error('DeepBook client not initialized');
-      }
 
-      // Pre-check: estimate real output from the orderbook via devInspect.
+      // Pre-check: estimate real output from Cetus preswap.
       // This catches "no liquidity" BEFORE prompting the wallet popup.
-      const estimate = await estimateSwapOutput(suiClient, pool, side, amount);
+      const estimate = await estimateSwapOutput(pool, side, amount);
 
       if (estimate.output <= 0) {
-        throw new Error('Not enough liquidity in the pool. Try a smaller amount or different pair.');
+        throw new Error(
+          'Not enough liquidity in the pool. Try a smaller amount or different pair.',
+        );
       }
 
-      // Use the real estimated output for minOut (much more accurate than price-based estimate)
-      const realEstimate = estimate.output;
-      const minOut = calculateMinOutput(realEstimate, slippagePercent);
-      let tx: Transaction;
+      // Use the real estimated output for minOut (more accurate than fallback).
+      const minOut = calculateMinOutput(estimate.output, slippagePercent);
 
-      if (side === 'buy') {
-        tx = buildMarketBuyTransaction(dbClient, {
-          poolKey: pool.poolKey,
-          quoteAmount: amount,
-          minBaseOut: minOut,
-          sender: currentAccount.address,
-        });
-      } else {
-        tx = buildMarketSellTransaction(dbClient, {
-          poolKey: pool.poolKey,
-          baseAmount: amount,
-          minQuoteOut: minOut,
-          sender: currentAccount.address,
-        });
-      }
+      // Build the Cetus swap transaction.
+      const tx = await buildSwapTransaction({
+        pool,
+        side,
+        amount,
+        minOutput: minOut,
+        sender: currentAccount.address,
+      });
 
       // Sign via wallet (1 prompt), then execute directly via Sui RPC.
       // This bypasses the wallet's backend proxy which can return 502.

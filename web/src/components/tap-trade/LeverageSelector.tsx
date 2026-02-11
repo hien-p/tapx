@@ -1,10 +1,10 @@
 "use client"
 
-import { LEVERAGE_OPTIONS, type LeverageValue, type MarginPoolKey, getMaxLeverage } from '@/lib/deepbook/margin-config';
+import { LEVERAGE_OPTIONS, type LeverageValue, type QuickTradePoolKey, getMaxLeverage } from '@/lib/cetus/trade-config';
 
 interface LeverageSelectorProps {
   leverage: LeverageValue;
-  poolKey?: MarginPoolKey;
+  poolKey?: QuickTradePoolKey;
   onChange: (leverage: LeverageValue) => void;
 }
 

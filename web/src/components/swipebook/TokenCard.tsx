@@ -65,7 +65,7 @@ export function TokenCard({ pool, className, signal, risk }: TokenCardProps) {
             <h2 className="text-2xl font-bold text-white">
               {pool.baseCoin}/{pool.quoteCoin}
             </h2>
-            <p className="text-sm text-slate-400">DeepBook V3</p>
+            <p className="text-sm text-slate-400">Cetus CLMM</p>
           </div>
         </div>
       </div>

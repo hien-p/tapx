@@ -4,21 +4,21 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowUp, ArrowDown } from 'lucide-react';
 import { useCurrentAccount } from '@mysten/dapp-kit-react';
 import { useSwipeBook } from '@/context/SwipeBookContext';
-import { useMarginTradeExecution } from '@/hooks/swipebook/useMarginTradeExecution';
+import { useQuickTradeExecution } from '@/hooks/tap-trade/useQuickTradeExecution';
+import { useTokenBalances } from '@/hooks/tap-trade/useTokenBalances';
 import { useTradeHistory } from '@/hooks/swipebook/useTradeHistory';
 import {
   TARGET_PERCENT_OPTIONS,
   LEVERAGE_OPTIONS,
   TIMEFRAME_OPTIONS,
-  MARGIN_POOL_KEYS,
   calculateTPSLPrices,
-} from '@/lib/deepbook/margin-config';
-import { getPool } from '@/lib/deepbook/pools';
+} from '@/lib/cetus/trade-config';
+import { getPool } from '@/lib/cetus/pools';
+import { findPoolSwapRoute } from '@/lib/cetus/aggregator';
+import type { SwapRoute } from '@/lib/cetus/aggregator';
+import { RouteVisualization } from '@/components/swap/RouteVisualization';
 import { CountdownRing } from './CountdownRing';
 import type { PredictionDirection, PredictionRound } from '@/context/SwipeBookContext';
-import { useStaleDebtDetector } from '@/hooks/swipebook/useStaleDebtDetector';
-import type { MarginPosition } from '@/hooks/swipebook/useMarginPosition';
-import type { MarginManager } from '@mysten/deepbook-v3';
 
 interface QuickTradeControlsProps {
   currentPrice: number | null;
@@ -26,9 +26,6 @@ interface QuickTradeControlsProps {
   stake: number;
   stakes: number[];
   onStakeChange: (stake: number) => void;
-  marginManagers: Record<string, MarginManager>;
-  riskRatio?: number;
-  marginPosition?: MarginPosition | null;
 }
 
 export function QuickTradeControls({
@@ -37,9 +34,6 @@ export function QuickTradeControls({
   stake,
   stakes,
   onStakeChange,
-  marginManagers,
-  riskRatio,
-  marginPosition,
 }: QuickTradeControlsProps) {
   const {
     state,
@@ -61,8 +55,7 @@ export function QuickTradeControls({
   } = state;
 
   const currentAccount = useCurrentAccount();
-  const { openPositionWithTPSL, settleTPSL, closeEarly, forceRepay, swapAndRepay } = useMarginTradeExecution(marginManagers);
-  const { hasStaleDebt, staleDebts, isScanning: isDebtScanning, rescan: rescanDebt } = useStaleDebtDetector(marginManagers);
+  const { openPositionWithTPSL, settleTPSL, closeEarly } = useQuickTradeExecution();
   const { addTrade, updateTrade } = useTradeHistory(currentAccount?.address);
   const activeTradeIdRef = useRef<string | null>(null);
   const currentPriceRef = useRef(currentPrice);
@@ -71,9 +64,48 @@ export function QuickTradeControls({
   // Live PnL calculation during watching phase
   const [livePnl, setLivePnl] = useState<{ amount: number; percent: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [isRepaying, setIsRepaying] = useState(false);
-  const [hasStuckPosition, setHasStuckPosition] = useState(false);
-  const [debtBannerDismissed, setDebtBannerDismissed] = useState(false);
+
+  // Route preview for the aggregator visualization
+  const [routePreview, setRoutePreview] = useState<SwapRoute | null>(null);
+  const [isLoadingRoute, setIsLoadingRoute] = useState(false);
+  const routeFetchRef = useRef(0); // debounce tracker
+
+  // Debounced route preview: fetch when stake or pool changes (not on every price tick)
+  useEffect(() => {
+    if (quickTradeState !== 'idle') {
+      setRoutePreview(null);
+      return;
+    }
+
+    const pool = getPool(poolKey);
+    if (!pool || stake <= 0) {
+      setRoutePreview(null);
+      return;
+    }
+
+    const fetchId = ++routeFetchRef.current;
+    setIsLoadingRoute(true);
+
+    const timer = setTimeout(async () => {
+      try {
+        // Preview the "buy" (LONG) route: quote → base
+        const route = await findPoolSwapRoute(pool, 'buy', stake);
+        if (fetchId === routeFetchRef.current) {
+          setRoutePreview(route);
+        }
+      } catch {
+        if (fetchId === routeFetchRef.current) {
+          setRoutePreview(null);
+        }
+      } finally {
+        if (fetchId === routeFetchRef.current) {
+          setIsLoadingRoute(false);
+        }
+      }
+    }, 600); // 600ms debounce
+
+    return () => clearTimeout(timer);
+  }, [poolKey, stake, quickTradeState]);
 
   // Calculate live PnL
   useEffect(() => {
@@ -113,6 +145,7 @@ export function QuickTradeControls({
     }
 
     if (triggered) {
+      console.log('[QuickTrade] TP/SL triggered:', triggered, 'at price:', currentPrice);
       setActivePrediction({ ...activePrediction, triggeredSide: triggered });
       setQuickTradeState('triggered');
     }
@@ -146,7 +179,18 @@ export function QuickTradeControls({
     return () => clearTimeout(timer);
   }, [quickTradeState, activePrediction]); // handleCloseEarly added below after definition
 
-  // ── Settle: execute conditional orders + repay + withdraw ──
+  // ── Fallback: auto-clear result state if ResultReveal doesn't fire onComplete ──
+  useEffect(() => {
+    if (quickTradeState !== 'result') return;
+    const fallback = setTimeout(() => {
+      console.warn('[QuickTrade] Fallback: clearing stuck result state');
+      setActivePrediction(null);
+      setQuickTradeState('idle');
+    }, 5000); // 5s fallback (ResultReveal fires at 3s)
+    return () => clearTimeout(fallback);
+  }, [quickTradeState, setActivePrediction, setQuickTradeState]);
+
+  // ── Settle: execute TP/SL settlement via session API ──
   const handleSettle = useCallback(async () => {
     if (!activePrediction) return;
     setError(null);
@@ -164,10 +208,16 @@ export function QuickTradeControls({
         ? (activePrediction.tpPrice ?? currentPriceRef.current ?? activePrediction.entryPrice)
         : (activePrediction.slPrice ?? currentPriceRef.current ?? activePrediction.entryPrice);
       const priceDiff = exitPrice - activePrediction.entryPrice;
-      const pnl = activePrediction.direction === 'long'
+      const rawPnl = activePrediction.direction === 'long'
         ? priceDiff * activePrediction.collateral * activePrediction.leverage / activePrediction.entryPrice
         : -priceDiff * activePrediction.collateral * activePrediction.leverage / activePrediction.entryPrice;
-      const pnlPercent = (pnl / activePrediction.collateral) * 100;
+      const pnl = Number.isFinite(rawPnl) ? rawPnl : 0;
+      const pnlPercent = Number.isFinite(pnl) && activePrediction.collateral > 0
+        ? (pnl / activePrediction.collateral) * 100
+        : 0;
+
+      console.log('[QuickTrade] Settled:', { isWin, exitPrice, pnl, pnlPercent });
+
       const completedRound: PredictionRound = {
         ...activePrediction,
         exitPrice,
@@ -193,10 +243,7 @@ export function QuickTradeControls({
         activeTradeIdRef.current = null;
       }
 
-      setTimeout(() => {
-        setActivePrediction(null);
-        setQuickTradeState('idle');
-      }, 3000);
+      // Note: cleanup (→ idle) is handled by ResultReveal.onComplete callback
     } catch (err) {
       console.error('[QuickTrade] settle failed:', err);
       setError(err instanceof Error ? err.message : 'Failed to settle position');
@@ -204,7 +251,7 @@ export function QuickTradeControls({
     }
   }, [activePrediction, poolKey, settleTPSL, setQuickTradeState, setActivePrediction, addRound, updateTrade]);
 
-  // ── Close early: cancel conditionals + reduce-only + repay ──
+  // ── Close early: close position via session API ──
   const handleCloseEarly = useCallback(async () => {
     if (!activePrediction) return;
     setError(null);
@@ -217,13 +264,19 @@ export function QuickTradeControls({
         quantity: activePrediction.baseQuantity,
         isLong: activePrediction.direction === 'long',
         currentPrice: exitPrice,
+        tpOrderId: activePrediction.tpOrderId,
       });
 
       const priceDiff = exitPrice - activePrediction.entryPrice;
-      const pnl = activePrediction.direction === 'long'
+      const rawPnl = activePrediction.direction === 'long'
         ? priceDiff * activePrediction.collateral * activePrediction.leverage / activePrediction.entryPrice
         : -priceDiff * activePrediction.collateral * activePrediction.leverage / activePrediction.entryPrice;
-      const pnlPercent = (pnl / activePrediction.collateral) * 100;
+      const pnl = Number.isFinite(rawPnl) ? rawPnl : 0;
+      const pnlPercent = Number.isFinite(pnl) && activePrediction.collateral > 0
+        ? (pnl / activePrediction.collateral) * 100
+        : 0;
+
+      console.log('[QuickTrade] Closed early:', { exitPrice, pnl, pnlPercent });
 
       const completedRound: PredictionRound = {
         ...activePrediction,
@@ -250,10 +303,7 @@ export function QuickTradeControls({
         activeTradeIdRef.current = null;
       }
 
-      setTimeout(() => {
-        setActivePrediction(null);
-        setQuickTradeState('idle');
-      }, 3000);
+      // Note: cleanup (→ idle) is handled by ResultReveal.onComplete callback
     } catch (err) {
       console.error('[QuickTrade] close early failed:', err);
       setError(err instanceof Error ? err.message : 'Failed to close position');
@@ -261,61 +311,50 @@ export function QuickTradeControls({
     }
   }, [activePrediction, poolKey, closeEarly, setQuickTradeState, setActivePrediction, addRound, updateTrade]);
 
-  // Swap tokens + repay debt (for when user doesn't have the debt token)
-  const handleSwapAndRepay = useCallback(async () => {
-    if (staleDebts.length === 0) return;
-    setIsRepaying(true);
-    setError(null);
-    try {
-      const debt = staleDebts[0];
-      await swapAndRepay(debt.poolKey, debt.baseDebt, debt.quoteDebt);
-      setHasStuckPosition(false);
-      setDebtBannerDismissed(false);
-      setError(null);
-      rescanDebt();
-    } catch (err) {
-      console.error('[handleSwapAndRepay] failed:', err);
-      const msg = err instanceof Error ? err.message : String(err);
-      setError(msg.length > 150 ? msg.slice(0, 150) + '...' : msg);
-    } finally {
-      setIsRepaying(false);
-    }
-  }, [staleDebts, swapAndRepay, rescanDebt]);
+  // ── Balance Checks ──
+  const { quoteBalance, baseBalance } = useTokenBalances(getPool(poolKey) ?? { quoteType: '', baseType: '', quoteDecimals: 0, baseDecimals: 0 } as any);
 
-  // Force-repay all debt across all known margin pools to clear error 4
-  const handleForceRepay = useCallback(async () => {
-    setIsRepaying(true);
-    setError(null);
-    let anySuccess = false;
-    try {
-      for (const pk of MARGIN_POOL_KEYS) {
-        const mgrKey = `${pk}_MGR`;
-        if (!marginManagers[mgrKey]) continue;
-        try {
-          await forceRepay(pk);
-          anySuccess = true;
-        } catch {
-          // Some pools may not have debt
-        }
-      }
-      if (anySuccess) {
-        setHasStuckPosition(false);
-        setDebtBannerDismissed(false);
-        setError(null);
-        rescanDebt();
-      } else {
-        setError('No positions found to close.');
-      }
-    } catch {
-      setError('Failed to clear position. Try again.');
-    } finally {
-      setIsRepaying(false);
-    }
-  }, [marginManagers, forceRepay, rescanDebt]);
-
-  // ── Open position with TP/SL ──
+  // ── Open position with TP/SL via session API ──
   const handleDirection = useCallback(async (direction: PredictionDirection) => {
-    if (quickTradeState !== 'idle' || !currentPrice || predictionMode !== 'quick') return;
+    if (quickTradeState !== 'idle') {
+      console.warn('[QuickTrade] Cannot open: state is', quickTradeState);
+      setError(`Trade already active (${quickTradeState}). Wait or reset.`);
+      return;
+    }
+    if (!currentPrice) {
+      console.warn('[QuickTrade] Cannot open: no price data');
+      setError('Waiting for price feed...');
+      return;
+    }
+    if (predictionMode !== 'quick') return;
+
+    // Check balances
+    const pool = getPool(poolKey);
+    if (!pool) return;
+
+    // Determine required balance
+    let requiredAmount = 0;
+    let hasBalance = false;
+    let tokenSymbol = '';
+
+    if (direction === 'long') {
+      requiredAmount = stake;
+      tokenSymbol = pool.quoteCoin;
+      // quoteBalance is string, convert to number
+      hasBalance = Number(quoteBalance) >= requiredAmount;
+    } else {
+      // Short: stake is in USD (Quote terms). We need to sell Base.
+      // Amount of Base to sell = Stake / Price
+      requiredAmount = stake / currentPrice;
+      tokenSymbol = pool.baseCoin;
+      hasBalance = Number(baseBalance) >= requiredAmount;
+    }
+
+    if (!hasBalance) {
+      const needed = direction === 'long' ? stake : (stake / currentPrice).toFixed(4);
+      setError(`Insufficient ${tokenSymbol}. Need ${needed} ${tokenSymbol} to trade.`);
+      return;
+    }
 
     const targetOption = TARGET_PERCENT_OPTIONS.find(o => o.value === selectedTargetPercent)!;
     const { tpPrice, slPrice } = calculateTPSLPrices(
@@ -325,13 +364,17 @@ export function QuickTradeControls({
       targetOption.slPercent,
     );
 
+    console.log('[QuickTrade] Opening', direction, 'position, price:', currentPrice);
     setQuickTradeState('opening');
 
     try {
+      // If Short, convert USD stake to Base Amount
+      const collateralAmount = direction === 'long' ? stake : (stake / currentPrice);
+
       const result = await openPositionWithTPSL({
         direction,
         poolKey,
-        collateral: stake,
+        collateral: collateralAmount,
         leverage: selectedLeverage,
         currentPrice,
         tpPrice,
@@ -343,7 +386,7 @@ export function QuickTradeControls({
         poolKey,
         direction,
         leverage: selectedLeverage,
-        collateral: stake,
+        collateral: stake, // Keep track of the original USD value for UI consistency
         entryPrice: result.entryPrice,
         baseQuantity: result.baseQuantity,
         timeframe: selectedTimeframe,
@@ -357,10 +400,10 @@ export function QuickTradeControls({
       };
 
       setActivePrediction(round);
+      console.log('[QuickTrade] Position opened, entry:', result.entryPrice, 'TP:', tpPrice, 'SL:', slPrice);
       setQuickTradeState('watching');
 
       // Record trade in persistent history
-      const pool = getPool(poolKey);
       const tradeId = `${Date.now()}_${poolKey}_${Math.random().toString(36).slice(2, 8)}`;
       activeTradeIdRef.current = tradeId;
       addTrade({
@@ -385,34 +428,27 @@ export function QuickTradeControls({
     } catch (err) {
       console.error('Failed to open position:', err);
       const msg = err instanceof Error ? err.message : String(err);
-      if (msg.includes('Swap & Repay')) {
-        // Stale debt detected, wallet doesn't have enough — show stuck position UI
+      if (msg.includes('Insufficient') && msg.includes('balance')) {
         setError(msg);
-        setHasStuckPosition(true);
-      } else if (msg.includes('Insufficient') && msg.includes('balance')) {
-        setError(msg);
-      } else if (msg.includes('"margin_manager"') && msg.includes(', 4)')) {
-        setError('Existing position open. Close it first before trading.');
-        setHasStuckPosition(true);
       } else if (msg.includes('InsufficientCoinBalance')) {
-        setError('Not enough funds in wallet. Deposit more tokens to trade.');
+        setError('Not enough funds (including gas) to trade.');
       } else {
         setError(msg.length > 120 ? msg.slice(0, 120) + '...' : msg);
       }
       setQuickTradeState('idle');
     }
-  }, [quickTradeState, currentPrice, predictionMode, poolKey, stake, selectedLeverage, selectedTargetPercent, selectedTimeframe, openPositionWithTPSL, setQuickTradeState, setActivePrediction, addTrade]);
+  }, [quickTradeState, currentPrice, predictionMode, poolKey, stake, selectedLeverage, selectedTargetPercent, selectedTimeframe, openPositionWithTPSL, setQuickTradeState, setActivePrediction, addTrade, quoteBalance, baseBalance]);
 
   const isDisabled = quickTradeState !== 'idle' || !currentPrice;
   const isOpening = quickTradeState === 'opening';
 
-  // ─── SETTLING STATE: Wallet signature pending ──────────────────────
+  // ─── SETTLING STATE: Position settlement in progress ──────────────
   if (quickTradeState === 'settling' && activePrediction) {
     return (
       <div className="flex flex-col items-center gap-3 px-4 py-6">
         <div className="w-8 h-8 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin" />
         <div className="text-sm font-bold text-white">Settling position...</div>
-        <div className="text-[10px] text-white/40">Approve the transaction in your wallet</div>
+        <div className="text-[10px] text-white/40">Waiting for on-chain confirmation</div>
       </div>
     );
   }
@@ -423,7 +459,7 @@ export function QuickTradeControls({
       <div className="flex flex-col items-center gap-3 px-4 py-6">
         <div className="w-8 h-8 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin" />
         <div className="text-sm font-bold text-white">Closing position...</div>
-        <div className="text-[10px] text-white/40">Approve the transaction in your wallet</div>
+        <div className="text-[10px] text-white/40">Waiting for on-chain confirmation</div>
       </div>
     );
   }
@@ -436,9 +472,8 @@ export function QuickTradeControls({
     return (
       <div className="flex flex-col gap-3 px-4 py-3">
         {/* Trigger banner */}
-        <div className={`text-center py-2 rounded-xl font-bold text-lg ${
-          isTP ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'
-        }`}>
+        <div className={`text-center py-2 rounded-xl font-bold text-lg ${isTP ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'
+          }`}>
           {isTP ? 'Take Profit Hit!' : 'Stop Loss Hit!'}
         </div>
 
@@ -462,11 +497,10 @@ export function QuickTradeControls({
         {/* Claim / Settle button */}
         <button
           onClick={handleSettle}
-          className={`w-full py-3 rounded-xl font-bold text-base transition-all ${
-            isTP
-              ? 'bg-gradient-to-r from-green-600 to-green-500 text-black hover:from-green-500 hover:to-green-400'
-              : 'bg-gradient-to-r from-red-600 to-red-500 text-white hover:from-red-500 hover:to-red-400'
-          } animate-pulse`}
+          className={`w-full py-3 rounded-xl font-bold text-base transition-all ${isTP
+            ? 'bg-gradient-to-r from-green-600 to-green-500 text-black hover:from-green-500 hover:to-green-400'
+            : 'bg-gradient-to-r from-red-600 to-red-500 text-white hover:from-red-500 hover:to-red-400'
+            } animate-pulse`}
         >
           {isTP ? 'Claim Win' : 'Settle Loss'}
         </button>
@@ -484,9 +518,8 @@ export function QuickTradeControls({
         {/* Top: Position info + Countdown + Live PnL */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <span className={`text-[11px] sm:text-xs font-bold px-2 py-1 rounded-full shrink-0 ${
-              isLong ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'
-            }`}>
+            <span className={`text-[11px] sm:text-xs font-bold px-2 py-1 rounded-full shrink-0 ${isLong ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'
+              }`}>
               {isLong ? '↑' : '↓'} {activePrediction.leverage}x
             </span>
             <span className="text-[10px] text-white/40 font-mono truncate">
@@ -511,8 +544,13 @@ export function QuickTradeControls({
 
         {/* TP/SL price targets */}
         <div className="flex items-center justify-between text-[10px] font-mono">
-          <span className="text-green-400/70">
+          <span className="text-green-400/70 flex items-center gap-1">
             TP: ${activePrediction.tpPrice?.toFixed(4)}
+            {activePrediction.tpOrderId && !activePrediction.tpOrderId.includes('_tp') && (
+              <span className="inline-flex items-center rounded-full bg-green-500/15 px-1.5 py-0.5 text-[8px] text-green-400 font-semibold">
+                ON-CHAIN
+              </span>
+            )}
           </span>
           <span className="text-white/30">|</span>
           <span className="text-red-400/70">
@@ -542,71 +580,16 @@ export function QuickTradeControls({
     ? (selectedLeverage * targetOption.value / 100 + 1).toFixed(1)
     : '1.0';
 
-  // Show stale debt banner when no active position but on-chain debt exists
-  const showDebtBanner = hasStaleDebt && !activePrediction && quickTradeState === 'idle' && !debtBannerDismissed;
-
   // ─── IDLE STATE: Selectors + UP/DOWN ───────────────────────────────
   return (
     <div className="flex flex-col gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-3">
-      {/* Stale debt recovery banner */}
-      {showDebtBanner && (
-        <div className="flex flex-col gap-2 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-2">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] text-amber-400 font-bold">Stuck position detected</span>
-            <button onClick={() => setDebtBannerDismissed(true)} className="text-amber-400/60 hover:text-amber-400 text-xs ml-2">✕</button>
-          </div>
-          {staleDebts.map(d => (
-            <div key={d.poolKey} className="text-[10px] text-white/50">
-              {d.poolKey}: {d.baseDebt > 0 ? `${d.baseDebt.toFixed(2)} base debt` : ''}{d.baseDebt > 0 && d.quoteDebt > 0 ? ' + ' : ''}{d.quoteDebt > 0 ? `${d.quoteDebt.toFixed(2)} quote debt` : ''}
-            </div>
-          ))}
-          <div className="text-[10px] text-white/40">
-            An old position left debt on-chain. Repay to unlock trading.
-          </div>
-          <div className="flex gap-2">
-            <button
-              onClick={handleSwapAndRepay}
-              disabled={isRepaying}
-              className="flex-1 py-2 rounded-lg text-xs font-bold bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 hover:bg-cyan-500/30 disabled:opacity-50"
-            >
-              {isRepaying ? 'Processing...' : 'Swap & Repay'}
-            </button>
-            <button
-              onClick={handleForceRepay}
-              disabled={isRepaying}
-              className="flex-1 py-2 rounded-lg text-xs font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30 hover:bg-amber-500/30 disabled:opacity-50"
-            >
-              {isRepaying ? 'Clearing...' : 'Direct Repay'}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Error banner with force-repay option */}
+      {/* Error banner */}
       {error && quickTradeState === 'idle' && (
         <div className="flex flex-col gap-2 bg-red-500/10 border border-red-500/20 rounded-xl px-3 py-2">
           <div className="flex items-center justify-between">
             <span className="text-[11px] text-red-400">{error}</span>
-            <button onClick={() => { setError(null); setHasStuckPosition(false); }} className="text-red-400/60 hover:text-red-400 text-xs ml-2">✕</button>
+            <button onClick={() => setError(null)} className="text-red-400/60 hover:text-red-400 text-xs ml-2">✕</button>
           </div>
-          {hasStuckPosition && (
-            <div className="flex gap-2">
-              <button
-                onClick={handleSwapAndRepay}
-                disabled={isRepaying}
-                className="flex-1 py-2 rounded-lg text-xs font-bold bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 hover:bg-cyan-500/30 disabled:opacity-50"
-              >
-                {isRepaying ? 'Processing...' : 'Swap & Repay'}
-              </button>
-              <button
-                onClick={handleForceRepay}
-                disabled={isRepaying}
-                className="flex-1 py-2 rounded-lg text-xs font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30 hover:bg-amber-500/30 disabled:opacity-50"
-              >
-                {isRepaying ? 'Clearing...' : 'Direct Repay'}
-              </button>
-            </div>
-          )}
         </div>
       )}
 
@@ -702,6 +685,22 @@ export function QuickTradeControls({
         <span className="text-sm font-black text-lime-400">{potentialMultiplier}x</span>
         <span className="text-[10px] text-white/30 ml-1">({selectedTimeframe}s)</span>
       </div>
+
+      {/* Aggregator route preview */}
+      {(() => {
+        const pool = getPool(poolKey);
+        if (!pool) return null;
+        return (
+          <RouteVisualization
+            route={routePreview}
+            fromSymbol={pool.quoteCoin}
+            toSymbol={pool.baseCoin}
+            fromDecimals={pool.quoteDecimals}
+            toDecimals={pool.baseDecimals}
+            isLoading={isLoadingRoute}
+          />
+        );
+      })()}
 
       {/* Row 3: LONG / SHORT buttons */}
       <div className="flex gap-2 sm:gap-3 w-full">

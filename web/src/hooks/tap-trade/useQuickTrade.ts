@@ -1,12 +1,14 @@
 /**
- * Hook encapsulating Quick Trade business logic
+ * Hook encapsulating Quick Trade business logic.
+ *
+ * Manages state for the quick trade flow (leveraged mode).
+ * Actual trade execution is handled by useQuickTradeExecution in QuickTradeControls.
+ * This hook handles pool support checks, state management, and result tracking.
  */
 import { useEffect, useCallback } from 'react'
-import { useRouter } from 'next/navigation'
+import { useCurrentAccount } from '@mysten/dapp-kit-react'
 import { useSwipeBook } from '@/context/SwipeBookContext'
-import { useMarginManager } from '@/hooks/swipebook/useMarginManager'
-import { useMarginPosition } from '@/hooks/swipebook/useMarginPosition'
-import { MARGIN_POOL_KEYS, type MarginPoolKey, getMaxLeverage } from '@/lib/deepbook/margin-config'
+import { QUICK_TRADE_POOL_KEYS, type QuickTradePoolKey, getMaxLeverage } from '@/lib/cetus/trade-config'
 import type { Pool } from '@/lib/swipebook/types'
 import type { ToastType } from './useToast'
 
@@ -21,101 +23,80 @@ export function useQuickTrade({
   currentPrice,
   showToast,
 }: UseQuickTradeParams) {
-  const router = useRouter()
+  const currentAccount = useCurrentAccount()
   const {
     state,
     setQuickTradeState,
     setActivePrediction,
     setLeverage,
+    addRound
   } = useSwipeBook()
 
-  const { managerIds, isCreating, createManager, marginManagers } = useMarginManager()
-  const currentPoolManagerId = managerIds[selectedPool.poolKey] ?? null
-
-  // Check if pool supports margin trading
-  const poolSupportsMargin = MARGIN_POOL_KEYS.includes(
-    selectedPool.poolKey as typeof MARGIN_POOL_KEYS[number]
+  // Check if pool supports quick trade
+  const poolSupportsQuickTrade = QUICK_TRADE_POOL_KEYS.includes(
+    selectedPool.poolKey as QuickTradePoolKey
   )
 
-  // Margin position query
-  const activeDirection = state.activePrediction?.direction === 'long'
   const hasActivePosition =
     state.quickTradeState === 'watching' || state.quickTradeState === 'closing'
 
-  const { data: marginPosition } = useMarginPosition({
-    managerId: currentPoolManagerId,
-    poolKey: selectedPool.poolKey,
-    currentPrice,
-    isLong: activeDirection,
-    enabled: !!currentPoolManagerId && hasActivePosition,
-  })
-
-  // Redirect to grid if pool doesn't support margin
-  useEffect(() => {
-    if (!poolSupportsMargin) {
-      router.replace('/swipebook/grid')
-    }
-  }, [poolSupportsMargin, router])
-
-  // Clear state and auto-cap leverage on pool change
+  // Clear state on pool change
   useEffect(() => {
     setActivePrediction(null)
     setQuickTradeState('idle')
 
-    if (poolSupportsMargin) {
-      const maxLeverage = getMaxLeverage(selectedPool.poolKey as MarginPoolKey)
+    if (poolSupportsQuickTrade) {
+      const maxLeverage = getMaxLeverage(selectedPool.poolKey as QuickTradePoolKey)
       if (state.selectedLeverage > maxLeverage) {
         setLeverage(maxLeverage)
       }
     }
-  }, [
-    selectedPool.poolKey,
-    poolSupportsMargin,
-    state.selectedLeverage,
-    setActivePrediction,
-    setQuickTradeState,
-    setLeverage,
-  ])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedPool.poolKey, poolSupportsQuickTrade, setActivePrediction, setQuickTradeState, setLeverage])
 
-  // Handle margin manager creation
-  const handleCreateManager = useCallback(async () => {
-    try {
-      const poolKey = selectedPool.poolKey as MarginPoolKey
-      await createManager(poolKey)
-      showToast('Margin account created!', 'success')
-    } catch (err) {
-      const message = err instanceof Error
-        ? err.message
-        : 'Failed to create margin account'
-      showToast(message, 'error')
+  // Handle opening a new position (state management only — execution is in QuickTradeControls)
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const handleOpenPosition = useCallback(async (direction: 'long' | 'short', ...args: unknown[]) => {
+    if (!currentAccount) {
+      showToast('Please connect wallet', 'error')
+      return
     }
-  }, [selectedPool.poolKey, createManager, showToast])
+    if (!currentPrice) {
+      showToast('Waiting for price data...', 'info')
+      return
+    }
+    if (state.activePrediction) {
+      showToast('You already have an active position', 'error')
+      return
+    }
+
+    // Actual swap execution is handled by QuickTradeControls.handleDirection()
+    // via useQuickTradeExecution (Cetus Aggregator).
+    showToast(`Tap LONG or SHORT to open a ${direction} position`, 'info')
+  }, [
+    currentAccount,
+    currentPrice,
+    state.activePrediction,
+    showToast
+  ])
 
   // Handle result reveal completion
   const handleResultComplete = useCallback(() => {
+    if (state.activePrediction) {
+      addRound(state.activePrediction)
+    }
     setActivePrediction(null)
     setQuickTradeState('idle')
-  }, [setActivePrediction, setQuickTradeState])
+  }, [state.activePrediction, addRound, setActivePrediction, setQuickTradeState])
 
   return {
-    // Manager state
-    currentPoolManagerId,
-    isCreatingManager: isCreating,
-    poolSupportsMargin,
-    marginManagers,
-
-    // Position data
-    marginPosition,
+    poolSupportsQuickTrade,
     hasActivePosition,
-
-    // Quick trade state
     quickTradeState: state.quickTradeState,
     activePrediction: state.activePrediction,
     selectedLeverage: state.selectedLeverage,
     roundHistory: state.roundHistory,
-
-    // Actions
-    handleCreateManager,
+    handleOpenPosition,
     handleResultComplete,
   }
 }

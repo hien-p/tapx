@@ -22,10 +22,9 @@ import { ResultReveal } from "@/components/tap-trade/ResultReveal"
 import { PredictionOverlay } from "@/components/tap-trade/PredictionOverlay"
 import { usePythPriceStream } from "@/hooks/tap-trade/usePythPriceStream"
 import { useUserBalance } from "@/hooks/useUserBalance"
-import { useMarginManager } from "@/hooks/swipebook/useMarginManager"
-import { useMarginPosition } from "@/hooks/swipebook/useMarginPosition"
-import { getSwipeBookPools } from "@/lib/deepbook/pools"
-import { MARGIN_POOL_KEYS, type MarginPoolKey, getMaxLeverage } from "@/lib/deepbook/margin-config"
+import { getSwipeBookPools } from "@/lib/cetus/pools"
+import { QUICK_TRADE_POOL_KEYS, type QuickTradePoolKey, getMaxLeverage } from "@/lib/cetus/trade-config"
+import { SUI_NETWORK } from "@/lib/cetus/config"
 import type { Pool } from "@/lib/swipebook/types"
 import type { SwipeBookView } from "@/lib/swipebook/types"
 
@@ -102,22 +101,10 @@ function TapTradeContent() {
     : 0
   const balanceLoading = quoteLoading || baseLoading
 
-  // Margin manager (for Quick Trade mode)
-  const { managerId, isCreating, createManager, managerIds, marginManagers } = useMarginManager()
-  const currentPoolManagerId = managerIds[selectedPool.poolKey] ?? null
-
-  // Determine direction from active prediction for margin position query
-  const activeDirection = state.activePrediction?.direction === 'long'
-
-  // Margin position query (Quick Trade only, when position is open)
-  const hasActivePosition = isQuickMode && (state.quickTradeState === 'watching' || state.quickTradeState === 'closing')
-  const { data: marginPosition } = useMarginPosition({
-    managerId: currentPoolManagerId,
-    poolKey: selectedPool.poolKey,
-    currentPrice,
-    isLong: activeDirection,
-    enabled: !!currentPoolManagerId && hasActivePosition,
-  })
+  // Check if current pool supports quick trade (session-based leveraged trading)
+  const poolSupportsQuickTrade = QUICK_TRADE_POOL_KEYS.includes(
+    selectedPool.poolKey as QuickTradePoolKey
+  )
 
   // --- Grid mode: virtual prediction balance ---
   const [predictionBalance, setPredictionBalance] = useState(INITIAL_PREDICTION_BALANCE)
@@ -147,15 +134,12 @@ function TapTradeContent() {
   // Zoom-based priceStep
   const priceStep = currentPrice ? currentPrice * (0.002 / zoom) : 0.01
 
-  // Check if current pool supports margin trading
-  const poolSupportsMargin = MARGIN_POOL_KEYS.includes(selectedPool.poolKey as typeof MARGIN_POOL_KEYS[number])
-
-  // Auto-switch to grid if pool doesn't support margin
+  // Auto-switch to grid if pool doesn't support quick trade
   useEffect(() => {
-    if (isQuickMode && !poolSupportsMargin) {
+    if (isQuickMode && !poolSupportsQuickTrade) {
       setPredictionMode('grid')
     }
-  }, [selectedPool.poolKey, isQuickMode, poolSupportsMargin, setPredictionMode])
+  }, [selectedPool.poolKey, isQuickMode, poolSupportsQuickTrade, setPredictionMode])
 
   // Clear Quick Trade overlay when switching to Grid mode or changing pools
   useEffect(() => {
@@ -172,13 +156,13 @@ function TapTradeContent() {
     setQuickTradeState('idle')
 
     // Auto-cap leverage if current selection exceeds pool's max
-    if (poolSupportsMargin) {
-      const max = getMaxLeverage(selectedPool.poolKey as MarginPoolKey)
+    if (poolSupportsQuickTrade) {
+      const max = getMaxLeverage(selectedPool.poolKey as QuickTradePoolKey)
       if (state.selectedLeverage > max) {
         setLeverage(max)
       }
     }
-  }, [selectedPool.poolKey, setActivePrediction, setQuickTradeState, poolSupportsMargin, state.selectedLeverage, setLeverage])
+  }, [selectedPool.poolKey, setActivePrediction, setQuickTradeState, poolSupportsQuickTrade, state.selectedLeverage, setLeverage])
 
   // Cleanup old order tiles
   useEffect(() => {
@@ -307,22 +291,6 @@ function TapTradeContent() {
     [router, setView],
   )
 
-  // Handle margin manager creation (Quick Trade only)
-  const handleCreateManager = useCallback(async () => {
-    if (!currentAccount) {
-      setToast({ message: "Connect wallet first", type: "error" })
-      return
-    }
-    try {
-      const poolKey = selectedPool.poolKey as MarginPoolKey
-      await createManager(poolKey)
-      setToast({ message: "Margin account created!", type: "success" })
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "Failed to create margin account"
-      setToast({ message: msg, type: "error" })
-    }
-  }, [currentAccount, selectedPool.poolKey, createManager, setToast])
-
   // ResultReveal callback (Quick Trade)
   const handleResultComplete = useCallback(() => {
     setActivePrediction(null)
@@ -366,10 +334,12 @@ function TapTradeContent() {
   // Main trading view
   return (
     <div className="fixed inset-0 overflow-hidden gradient-bg dotted-bg">
-      {/* Testnet indicator */}
-      <div className="absolute top-0 left-0 right-0 z-30 bg-amber-500/90 text-black text-center text-[10px] font-bold py-0.5">
-        TESTNET
-      </div>
+      {/* Network indicator */}
+      {SUI_NETWORK === 'testnet' && (
+        <div className="absolute top-0 left-0 right-0 z-30 bg-amber-500/90 text-black text-center text-[10px] font-bold py-0.5">
+          TESTNET
+        </div>
+      )}
 
       {/* Top bar */}
       <div className="absolute left-0 right-0 z-20 px-3 pb-1 top-[20px] pt-2">
@@ -384,7 +354,7 @@ function TapTradeContent() {
           />
           {/* Right: Mode toggle + Live + Connect */}
           <div className="flex items-center gap-1.5 shrink-0">
-            {poolSupportsMargin && (
+            {poolSupportsQuickTrade && (
               <ModeToggle
                 mode={state.predictionMode}
                 onChange={setPredictionMode}
@@ -416,22 +386,11 @@ function TapTradeContent() {
       {/* Bottom overlays - above nav */}
       <div className="absolute bottom-[84px] left-0 right-0 z-20">
         {isQuickMode ? (
-          /* Quick Trade Mode: real margin trading */
+          /* Quick Trade Mode: session-based trading via engine bot */
           <div className="bg-black/40 backdrop-blur-sm border-t border-white/5">
             {!currentAccount ? (
               <div className="p-4 text-center text-white/50 text-sm">
                 Connect wallet to trade
-              </div>
-            ) : !currentPoolManagerId ? (
-              <div className="p-4 text-center">
-                <button
-                  onClick={handleCreateManager}
-                  disabled={isCreating}
-                  className="px-6 py-2.5 bg-gradient-to-r from-cyan-500 to-blue-500 text-white rounded-xl font-medium text-sm disabled:opacity-50"
-                >
-                  {isCreating ? 'Creating...' : 'Create Margin Account'}
-                </button>
-                <p className="text-white/40 text-xs mt-2">Required for leveraged trading</p>
               </div>
             ) : (
               <QuickTradeControls
@@ -440,9 +399,6 @@ function TapTradeContent() {
                 stake={stake}
                 stakes={STAKES}
                 onStakeChange={setStake}
-                marginManagers={marginManagers}
-                riskRatio={marginPosition?.riskRatio}
-                marginPosition={marginPosition}
               />
             )}
           </div>

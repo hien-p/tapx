@@ -48,7 +48,7 @@ const stats = [
   { target: 10000, prefix: "$", label: "Demo Balance" },
 ]
 
-const poweredBy = ["Sui", "DeepBook V3", "Pyth Network"]
+const poweredBy = ["Sui", "Cetus Protocol", "Pyth Network"]
 
 export function LiveStats() {
   return (

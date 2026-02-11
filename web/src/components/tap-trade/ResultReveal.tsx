@@ -46,6 +46,10 @@ export function ResultReveal({ round, xpEarned, onComplete }: ResultRevealProps)
   const isWin = round.result === 'win';
   const isLiquidated = round.result === 'liquidated';
 
+  // Guard against NaN/undefined display values
+  const displayPercent: number = (round.pnlPercent != null && Number.isFinite(round.pnlPercent)) ? round.pnlPercent : 0;
+  const displayPnl: number = (round.pnl != null && Number.isFinite(round.pnl)) ? round.pnl : 0;
+
   return (
     <div className={`
       fixed inset-0 z-50 flex items-center justify-center
@@ -75,7 +79,7 @@ export function ResultReveal({ round, xpEarned, onComplete }: ResultRevealProps)
           ${phase === 0 ? 'scale-0' : 'scale-100'}
           transition-transform duration-500
         `}>
-          {round.pnl !== undefined && round.pnl >= 0 ? '+' : ''}{round.pnlPercent?.toFixed(1) ?? '0.0'}%
+          {displayPnl >= 0 ? '+' : ''}{displayPercent.toFixed(1)}%
         </div>
 
         {/* Direction + leverage */}
@@ -84,7 +88,7 @@ export function ResultReveal({ round, xpEarned, onComplete }: ResultRevealProps)
           transition-opacity duration-300
           ${phase >= 1 ? 'opacity-100' : 'opacity-0'}
         `}>
-          {round.direction.toUpperCase()} {round.leverage}x &middot; ${round.pnl !== undefined ? (round.pnl >= 0 ? '+' : '') + round.pnl.toFixed(4) : '0.00'}
+          {round.direction.toUpperCase()} {round.leverage}x &middot; ${displayPnl >= 0 ? '+' : ''}{displayPnl.toFixed(4)}
         </div>
 
         {/* XP earned */}

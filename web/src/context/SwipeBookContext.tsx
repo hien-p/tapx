@@ -1,6 +1,6 @@
 "use client"
 
-import { createContext, useContext, useReducer, useEffect, useMemo, useCallback, type ReactNode } from 'react';
+import { createContext, useContext, useReducer, useEffect, useMemo, type ReactNode } from 'react';
 import type {
   SwipeBookState,
   SwipeBookAction,
@@ -12,7 +12,7 @@ import type {
 import type { TradingSignal, RiskScore } from '@/lib/signals/types';
 import type { SocialSignals } from '@/lib/social/types';
 import type { UserProgress } from '@/lib/gamification/types';
-import type { LeverageValue, TimeframeValue, TargetPercentValue } from '@/lib/deepbook/margin-config';
+import type { LeverageValue, TimeframeValue, TargetPercentValue } from '@/lib/cetus/trade-config';
 
 // ── localStorage persistence for active positions ──
 const POSITION_STORAGE_PREFIX = 'tapx_active_position';
@@ -36,7 +36,7 @@ function saveActivePosition(prediction: PredictionRound | null, tradeState: Quic
       localStorage.setItem('tapx_active_wallet', walletAddress);
     }
     const key = walletAddress ? `${POSITION_STORAGE_PREFIX}_${walletAddress}` : getPositionStorageKey();
-    if (prediction && (tradeState === 'watching' || tradeState === 'triggered')) {
+    if (prediction && ['watching', 'triggered', 'settling', 'closing'].includes(tradeState)) {
       localStorage.setItem(key, JSON.stringify({ prediction, tradeState }));
     } else {
       localStorage.removeItem(key);
@@ -58,6 +58,9 @@ function loadActivePosition(): { prediction: PredictionRound; tradeState: QuickT
         !Number.isFinite(p.leverage) || !Number.isFinite(p.baseQuantity)) {
       return null;
     }
+    // Map non-resumable states to their retry states
+    if (parsed.tradeState === 'settling') parsed.tradeState = 'triggered';
+    if (parsed.tradeState === 'closing') parsed.tradeState = 'watching';
     return parsed;
   } catch {
     return null;

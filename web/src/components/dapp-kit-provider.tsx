@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import { createDAppKit, DAppKitProvider, type DAppKit } from "@mysten/dapp-kit-react";
 import { SuiJsonRpcClient, getJsonRpcFullnodeUrl } from "@mysten/sui/jsonRpc";
-import { SUI_NETWORK } from "@/lib/deepbook/config";
+import { SUI_NETWORK } from "@/lib/cetus/config";
 
 type AppDAppKit = DAppKit<["testnet", "mainnet"], SuiJsonRpcClient>;
 

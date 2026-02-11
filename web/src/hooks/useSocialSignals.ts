@@ -60,7 +60,7 @@ async function fetchSocialSignals(
  * Aggregates whale activity, community swipes, and sentiment data
  * into a single query result.
  *
- * @param poolAddress - The DeepBook pool address
+ * @param poolAddress - The Cetus pool address
  * @param tokenSymbol - The base token symbol (e.g., "SUI")
  * @returns Query result containing SocialSignals data
  *

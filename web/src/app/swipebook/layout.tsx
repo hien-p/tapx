@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 
 export const metadata: Metadata = {
   title: 'SwipeBook - Swipe to Trade',
-  description: 'Swipe-based trading interface for DeepBook on Sui',
+  description: 'Swipe-based trading interface for Cetus on Sui',
 };
 
 export const viewport: Viewport = {

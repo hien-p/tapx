@@ -6,7 +6,7 @@ import { Grid3X3, TrendingUp, Trophy, Shield } from "lucide-react"
 const features = [
   {
     title: "Tap-to-Trade Grid",
-    description: "Swipe through tokens like a pro. Real-time prices, mini charts, and one-tap execution powered by DeepBook V3.",
+    description: "Swipe through tokens like a pro. Real-time prices, mini charts, and one-tap execution powered by Cetus Protocol.",
     icon: Grid3X3,
     gradient: "from-neon-pink/20 to-neon-pink/5",
     glowColor: "hover:shadow-[0_0_30px_rgba(255,100,200,0.15)]",
